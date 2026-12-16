@@ -1,0 +1,23 @@
+{
+  "name": "@noblecloak/example-claude-agent-sdk-approvals",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A Claude Agent SDK agent whose refund tool needs approval: the agent, the resumer worker and the approver run as separate processes against the mock and a scripted fake model. No account, no credentials, no Anthropic key.",
+  "license": "Apache-2.0",
+  "author": "NobleCloak",
+  "type": "module",
+  "scripts": {
+    "start": "node dist/bin/demo.js",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --coverage",
+    "clean": "rm -rf dist coverage .turbo"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.346",
+    "@noblecloak/claude-agent-sdk": "workspace:*",
+    "@noblecloak/spec": "0.15.0",
+    "zod": "4.6.7"
+  }
+}
