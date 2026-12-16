@@ -1,5 +1,0 @@
----
-'@noblecloak/claude-agent-sdk': minor
----
-
-Add the decide hook and the options builder. `createGovernance` holds the `/v1` client, and `governedOptions` returns SDK options with one `PreToolUse` matcher (no pattern, `onFailure: 'block'`) that asks `/v1/decisions` about every tool call and denies on anything but an allow. It refuses a foreign `PreToolUse` hook, a setting that turns hooks off, and the noblecloak plugin (`plugin_loaded`, or a warning with `allowPluginDoubleGate`), defaults `settingSources` to `[]`, and accepts only `pause: 'retry'`. Because Claude Code can still run its permission check after the hook allows, a caller's `canUseTool` is wrapped so that an allow with changed arguments is denied (`arguments_changed`), and `PermissionRequest` hooks and `permissionPromptToolName` are refused. A call that needs approval is denied `approval_required`, with the id of the approval it opened in the reason (see the pause changeset); `step_up_unsupported` is the denial of a `step_up` that carries no approval. The package now peer-depends on `@anthropic-ai/claude-agent-sdk` `>=0.3.317 <0.4.0` (tested against 0.3.346).
