@@ -32,7 +32,7 @@
     },
     "packages/claude-agent-sdk": {
       "name": "@noblecloak/claude-agent-sdk",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@noblecloak/client": ">=0.17.0 <0.19.0",
       },
