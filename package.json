@@ -1,0 +1,45 @@
+{
+  "name": "noblecloak-claude-agent-sdk-ts",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "NobleCloak",
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "packages/*",
+    "examples/*",
+    "scripts"
+  ],
+  "scripts": {
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "gate": "turbo run format:check lint typecheck test && bun run build",
+    "guard": "bun scripts/check-private-deps.ts",
+    "pack:all": "bun scripts/pack-all.ts",
+    "release": "bun --no-install scripts/release.ts",
+    "release:check": "bun --no-install scripts/release.ts --check-only",
+    "changeset": "changeset",
+    "clean": "turbo run clean",
+    "version-packages": "changeset version && bun install --lockfile-only"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.1.0",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "tsup": "9.0.0",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

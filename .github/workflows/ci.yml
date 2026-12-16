@@ -1,0 +1,42 @@
+# One runner per pull request and per push to main, no matrix: GitHub Actions minutes are metered.
+# `gate` is what a developer runs locally (`bun run gate`, `bun run guard`) plus actionlint over the workflows.
+# It installs the contract packages from the public npm registry (registry.npmjs.org) like any other
+# dependency: no registry token, no `packages: read`, and nothing is handed to an install as NODE_AUTH_TOKEN.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: bun install --frozen-lockfile
+      # format:check, lint, typecheck and test through turbo, then build.
+      - run: bun run gate
+      - run: bun run guard
+      - name: actionlint
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+        with:
+          args: -color

@@ -1,0 +1,186 @@
+# Packing runs on every main push and every v* tag and uploads the tarballs as an artifact (the dry run).
+# The Changesets version job runs on main pushes and opens or updates the version pull request.
+#
+# Two publish jobs follow it, each behind its own repository variable, and both are off until that variable
+# is set:
+#   - `publish github-packages` publishes to the NobleCloak organisation's GitHub Packages registry when
+#     PRIVATE_PUBLISH_ENABLED is 'true'. It authenticates with the run's `github.token` and reads no secret.
+#   - `publish npm` publishes @noblecloak/claude-agent-sdk to npmjs through OIDC trusted publishing when
+#     PUBLIC_RELEASE_ENABLED is 'true'. It reads no npm token. It stays off until the package is released
+#     publicly; the package's first publish is manual, by a maintainer.
+#
+# `version` and both publish jobs run only in NobleCloak/noblecloak-claude-agent-sdk-ts (`github.repository`);
+# in any other repository they are skipped. So `publish github-packages` is dormant in every documented
+# configuration: the public repository leaves PRIVATE_PUBLISH_ENABLED unset, and no other repository runs it.
+# The job stays for a maintainer who decides to publish there from the release repository.
+#
+# Both publish only package versions the registry does not have yet (scripts/release.ts skips the rest), so a
+# main push that changes no version publishes nothing. `needs: pack` makes the dry run pass first.
+#
+# `publish plan` asks npm whether it lacks the package at its current version, and `publish npm` runs only
+# when it does. A job that names an environment asks for that environment's approval before it starts, so
+# without the plan every main push asked for the `npm-publish` approval, including the push that only opens
+# the version pull request and publishes nothing. The plan installs nothing, holds `contents: read` and cannot
+# publish; when its lookup fails it answers "yes", so the release script runs and reports.
+#
+# Neither publish job runs `bun install` or a build, so no dependency's code runs where a publish credential
+# exists. Each downloads the `npm-packages` artifact the pack job built and publishes those exact tarballs.
+#
+# `pack` and `version` install the contract packages from the public npm registry (registry.npmjs.org) like any
+# other dependency: no registry token and no `packages: read`. `version` holds write scopes, so its install runs
+# with `--ignore-scripts`: no dependency lifecycle script runs in a job that can write to the repository.
+#
+# Every job that holds a write scope checks out with `persist-credentials: false`, so the token is not left in
+# `.git/config` for dependency code to read. `changesets/action` authenticates with the token it is handed.
+name: publish
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    name: publish pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run pack:all
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: artifacts/*.tgz
+          if-no-files-found: error
+
+  plan:
+    name: publish plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      has_unpublished: ${{ steps.plan.outputs.has_unpublished }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      # No install: the script needs only Node built-ins and the workspace manifests, and it calls `npm view`.
+      - id: plan
+        run: bun --no-install scripts/publish-plan.ts
+
+  version:
+    name: publish version
+    # Opens or updates the Changesets version pull request. Publishes nothing. The pull request is
+    # opened with github.token, so no pull_request workflow runs on it until a maintainer closes
+    # and reopens it (CONTRIBUTING.md, "CI and publishing").
+    if: github.repository == 'NobleCloak/noblecloak-claude-agent-sdk-ts' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # fetch-depth: 0: `changeset version` looks up the commit that added each changeset for the
+      # changelog, and on a shallow clone it runs `git fetch --deepen`, which fails without the
+      # credentials persist-credentials: false withholds. A full clone needs no fetch, so the token stays
+      # out of .git/config.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # --ignore-scripts: this job holds contents and pull-requests write, so no dependency lifecycle script
+      # runs in it. `changeset version` needs no built or scripted package.
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          # version-packages also refreshes bun.lock so the version PR passes --frozen-lockfile.
+          version-script: bun run version-packages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  publish-github-packages:
+    name: publish github-packages
+    needs: pack
+    if: github.repository == 'NobleCloak/noblecloak-claude-agent-sdk-ts' && vars.PRIVATE_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://npm.pkg.github.com
+          scope: '@noblecloak'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: artifacts
+      # No install and no build here: release.ts needs only Node built-ins and runs with `bun --no-install`,
+      # so no package from the lockfile executes in this job. It publishes only @noblecloak/claude-agent-sdk.
+      - run: bun --no-install scripts/release.ts --registry https://npm.pkg.github.com
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+
+  publish:
+    name: publish npm
+    needs: [pack, plan]
+    # The second term keeps the job, and with it the environment's approval request, off a run that has
+    # nothing to publish.
+    if: github.repository == 'NobleCloak/noblecloak-claude-agent-sdk-ts' && vars.PUBLIC_RELEASE_ENABLED == 'true' && needs.plan.outputs.has_unpublished == 'true'
+    # npm's trusted-publisher entry for the package names this environment, so a token minted
+    # outside it (a modified publish.yml on a pushed tag that drops this line) is refused.
+    environment: npm-publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: artifacts
+      # No install and no build here either; see the header.
+      - run: bun run release

@@ -1,0 +1,4 @@
+[install]
+# Hoisted layout: scripts/contract.ts reads the contract packages from the repository root's
+# node_modules/@noblecloak/, where this layout puts them.
+linker = "hoisted"
