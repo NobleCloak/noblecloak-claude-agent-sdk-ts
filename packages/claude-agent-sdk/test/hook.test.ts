@@ -1,4 +1,4 @@
-import type { HookJSONOutput } from '@anthropic-ai/claude-agent-sdk';
+import type { HookInput, HookJSONOutput } from '@anthropic-ai/claude-agent-sdk';
 import { describe, expect, it } from 'vitest';
 
 import { principalOfToken } from '../src/governance.js';
@@ -321,7 +321,8 @@ describe('the decide hook against the mock', () => {
 
     it('throws for an event it was not built for, so onFailure block stops the call', async () => {
       const harness = await createHarness();
-      const input = { ...preToolUse('Read', {}), hook_event_name: 'PostToolUse' } as never;
+      const event = { ...preToolUse('Read', {}), hook_event_name: 'PostToolUse' };
+      const input = event as unknown as HookInput;
       await expect(run(hookOf(harness.options()), input)).rejects.toThrow(/PostToolUse/);
     });
   });

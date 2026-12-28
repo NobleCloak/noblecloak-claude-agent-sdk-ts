@@ -75,6 +75,10 @@ describe('registerTools', () => {
 
 describe('the approver', () => {
   it('approves only the approvals it is given, and rejects only the ones it is given', async () => {
+    // What the mock itself holds pending, which the approver sees and the agent's principal does not.
+    const seeded = (await listApprovals(deployment(), stack.tokens.approver, 'pending')).map(
+      (a) => a.id
+    );
     await openApproval('a');
     await openApproval('b');
     await openApproval('c');
@@ -97,7 +101,7 @@ describe('the approver', () => {
     expect(await states('pending')).toEqual([third]);
 
     // With no ids, everything pending is answered.
-    expect(await approvePending(deployment(), stack.tokens.approver)).toEqual([third]);
+    expect(await approvePending(deployment(), stack.tokens.approver)).toEqual([...seeded, third]);
     expect(await denyPending(deployment(), stack.tokens.approver)).toEqual([]);
   });
 

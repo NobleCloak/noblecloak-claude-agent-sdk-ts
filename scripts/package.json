@@ -13,7 +13,7 @@
     "clean": "rm -rf coverage .turbo"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "yaml": "2.9.1"
   }
 }

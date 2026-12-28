@@ -95,7 +95,7 @@ describe('governedOptions builds the gate', () => {
 
   it('leaves the permission mode, allowedTools and every other option as the caller set them', () => {
     const postToolUse = [{ hooks: [() => Promise.resolve({})] }];
-    const given: Options = inDir({
+    const given = inDir({
       permissionMode: 'bypassPermissions',
       allowDangerouslySkipPermissions: true,
       allowedTools: ['Bash'],
