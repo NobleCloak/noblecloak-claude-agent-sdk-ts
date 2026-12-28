@@ -41,8 +41,8 @@ describe('the installed Claude Agent SDK', () => {
         'package.json'
       )
     );
-    expect(own.devDependencies?.['@anthropic-ai/claude-agent-sdk']).toBe('0.3.346');
-    expect(installed.version).toBe('0.3.346');
+    expect(own.devDependencies?.['@anthropic-ai/claude-agent-sdk']).toBe('0.3.358');
+    expect(installed.version).toBe('0.3.358');
   });
 
   it('has the hook callback shape the decide hook is', () => {

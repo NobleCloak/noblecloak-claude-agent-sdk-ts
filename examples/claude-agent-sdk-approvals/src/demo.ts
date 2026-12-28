@@ -53,7 +53,9 @@ export async function runDemo(options: DemoOptions): Promise<DemoResult> {
       () => (worker.child.exitCode === null ? undefined : 'the worker exited')
     );
 
-    const approver = stack.approver();
+    // Only the refund's approval: the mock holds a pending one of its own, over a spending limit. The agent's
+    // principal lists only its own approvals.
+    const approver = stack.approver((await stack.approvals('pending')).map((a) => a.id));
     if ((await approver.exited) !== 0) throw new Error('the approver failed');
 
     await until(

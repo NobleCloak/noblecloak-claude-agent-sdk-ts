@@ -31,6 +31,14 @@ describe('the demo, as separate processes', () => {
         'worker:worker_resumed',
       ])
     );
+    // The approver answered the refund's approval and no other: the mock holds a pending one of its own.
+    const approved = lines.filter((l) => l.startsWith('[approver] ') && l.includes('"approved"'));
+    const denied = lines.find((l) => l.startsWith('[agent] ') && l.includes('"tool_denied"'));
+    const approvalId = /"approval_id":"([^"]+)"/.exec(denied ?? '')?.[1];
+    expect(approvalId).toBeDefined();
+    expect(approved).toEqual([
+      `[approver] {"event":"approved","approval_ids":["${String(approvalId)}"]}`,
+    ]);
     // The agent ended before the worker started: the session lived in Claude Code's transcript.
     const order = lines.map((l) => l.slice(0, l.indexOf(']') + 1));
     expect(order.lastIndexOf('[agent]')).toBeLessThan(order.indexOf('[worker]'));

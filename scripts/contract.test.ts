@@ -17,22 +17,22 @@ describe('the contract pair of this repository', () => {
     expect(checkContract(ROOT)).toEqual([]);
   });
 
-  it('is the registry pair labelled contract revision 21, whose spec ships the rev17 claude_agent_sdk scenario', () => {
+  it('is the registry pair labelled contract revision 23, whose spec ships the rev17 claude_agent_sdk scenario', () => {
     expect(read(ROOT, 'contract.json')).toEqual({
       phase: 'registry',
-      contractRevision: 'contract-v1-rev21',
+      contractRevision: 'contract-v1-rev23',
       packages: {
-        '@noblecloak/client': { version: '0.18.0', range: '>=0.17.0 <0.19.0' },
-        '@noblecloak/spec': { version: '0.15.0' },
+        '@noblecloak/client': { version: '0.20.0', range: '>=0.17.0 <0.21.0' },
+        '@noblecloak/spec': { version: '0.17.0' },
       },
     });
   });
 
-  it('keeps the rev 20 floor: the adapter accepts client 0.17.x and 0.18.x, and the package tests run on 0.18.0', () => {
+  it('keeps the rev 20 floor: the adapter accepts client 0.17.x to 0.20.x, and the package tests run on 0.20.0', () => {
     const manifest = read(ROOT, 'packages/claude-agent-sdk/package.json');
-    expect((manifest.dependencies as Json)['@noblecloak/client']).toBe('>=0.17.0 <0.19.0');
-    expect((manifest.devDependencies as Json)['@noblecloak/client']).toBe('0.18.0');
-    expect((manifest.devDependencies as Json)['@noblecloak/spec']).toBe('0.15.0');
+    expect((manifest.dependencies as Json)['@noblecloak/client']).toBe('>=0.17.0 <0.21.0');
+    expect((manifest.devDependencies as Json)['@noblecloak/client']).toBe('0.20.0');
+    expect((manifest.devDependencies as Json)['@noblecloak/spec']).toBe('0.17.0');
   });
 
   it('is installed from the spec package that ships the claude_agent_sdk scenario', () => {

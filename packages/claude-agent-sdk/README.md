@@ -11,7 +11,7 @@ approval is denied with the approval's id, and a worker resumes the session once
 npm install @noblecloak/claude-agent-sdk @anthropic-ai/claude-agent-sdk
 ```
 
-`@anthropic-ai/claude-agent-sdk` is a peer dependency (`>=0.3.317 <0.4.0`; tested against 0.3.346). The package
+`@anthropic-ai/claude-agent-sdk` is a peer dependency (`>=0.3.317 <0.4.0`; tested against 0.3.358). The package
 depends on `@noblecloak/client`.
 
 ## Use
